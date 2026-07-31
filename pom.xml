@@ -1,0 +1,30 @@
+package com.veloriastudio.veloria.commands;
+
+import com.veloriastudio.veloria.VeloriaPlugin;
+import com.veloriastudio.veloria.util.ColorUtil;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+
+public class RenkKodlarCommand implements CommandExecutor {
+
+    private final VeloriaPlugin plugin;
+
+    public RenkKodlarCommand(VeloriaPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("&8&m----------------------------\n");
+        sb.append("&d&lVELORIA STUDIO &7» &dRenk Kodları Menüsü\n");
+        for (String isim : ColorUtil.RENK_KODLARI.keySet()) {
+            String kod = isim.substring(0, 2);
+            sb.append(kod).append(isim.substring(2)).append("\n");
+        }
+        sb.append("&8&m----------------------------");
+        sender.sendMessage(ColorUtil.renklendir(sb.toString()));
+        return true;
+    }
+}

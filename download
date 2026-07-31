@@ -1,0 +1,133 @@
+package com.veloriastudio.veloria.commands;
+
+import com.veloriastudio.veloria.VeloriaPlugin;
+import com.veloriastudio.veloria.data.EventData;
+import com.veloriastudio.veloria.gui.RewardGUI;
+import com.veloriastudio.veloria.util.ColorUtil;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+
+public class EtkinlikCommand implements CommandExecutor {
+
+    private final VeloriaPlugin plugin;
+
+    public EtkinlikCommand(VeloriaPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!sender.hasPermission("veloria.admin")) {
+            sender.sendMessage(ColorUtil.renklendir(plugin.mesaj("yetkisiz")));
+            return true;
+        }
+        if (args.length == 0) {
+            yardim(sender);
+            return true;
+        }
+
+        switch (args[0].toLowerCase()) {
+            case "oluştur", "olustur" -> olustur(sender, args);
+            case "başlat", "baslat" -> baslat(sender, args);
+            case "konum" -> konum(sender, args);
+            case "menü", "menu" -> menu(sender, args);
+            case "liste" -> liste(sender);
+            default -> yardim(sender);
+        }
+        return true;
+    }
+
+    private void yardim(CommandSender sender) {
+        sender.sendMessage(ColorUtil.renklendir(
+                "&8&m----------------------------\n" +
+                        "&d&lVELORIA STUDIO &7» &dEtkinlik Komutları\n" +
+                        "&7/etkinlik oluştur <isim> <tür>\n" +
+                        "&7/etkinlik konum <isim> &8(bulunduğun yeri ayarlar)\n" +
+                        "&7/etkinlik başlat <isim>\n" +
+                        "&7/etkinlik menü <isim> &8(ödül GUI)\n" +
+                        "&7/etkinlik liste\n" +
+                        "&8&m----------------------------"));
+    }
+
+    private void olustur(CommandSender sender, String[] args) {
+        if (args.length < 2) {
+            sender.sendMessage(ColorUtil.renklendir("&cKullanim: &7/etkinlik oluştur <isim> <tür(ör: maden)>"));
+            return;
+        }
+        String isim = args[1];
+        String tur = args.length > 2 ? args[2] : "maden";
+        if (plugin.getEventManager().getEtkinlik(isim) != null) {
+            sender.sendMessage(ColorUtil.renklendir("&cBu isimde bir etkinlik zaten var."));
+            return;
+        }
+        plugin.getEventManager().olustur(isim, tur);
+        sender.sendMessage(ColorUtil.renklendir("&a" + isim + " &7etkinliği oluşturuldu (tür: " + tur + "). " +
+                "&7Konumu ayarlamak için: &f/etkinlik konum " + isim));
+    }
+
+    private void konum(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player p)) {
+            sender.sendMessage(ColorUtil.renklendir("&cBu komut sadece oyuncular tarafindan kullanilabilir."));
+            return;
+        }
+        if (args.length < 2) {
+            sender.sendMessage(ColorUtil.renklendir("&cKullanim: &7/etkinlik konum <isim>"));
+            return;
+        }
+        EventData etkinlik = plugin.getEventManager().getEtkinlik(args[1]);
+        if (etkinlik == null) {
+            sender.sendMessage(ColorUtil.renklendir("&cBu isimde bir etkinlik yok."));
+            return;
+        }
+        etkinlik.setKonum(p.getLocation());
+        sender.sendMessage(ColorUtil.renklendir("&a" + etkinlik.getIsim() + " &7etkinliğinin konumu ayarlandı."));
+    }
+
+    private void baslat(CommandSender sender, String[] args) {
+        if (args.length < 2) {
+            sender.sendMessage(ColorUtil.renklendir("&cKullanim: &7/etkinlik başlat <isim>"));
+            return;
+        }
+        EventData etkinlik = plugin.getEventManager().getEtkinlik(args[1]);
+        if (etkinlik == null) {
+            sender.sendMessage(ColorUtil.renklendir("&cBu isimde bir etkinlik yok."));
+            return;
+        }
+        if (plugin.getEventManager().etkinlikAktifMi()) {
+            sender.sendMessage(ColorUtil.renklendir("&cZaten aktif bir etkinlik var."));
+            return;
+        }
+        boolean basladi = plugin.getEventManager().baslat(etkinlik);
+        if (!basladi) {
+            sender.sendMessage(ColorUtil.renklendir("&cEtkinlik başlatılamadı. Önce konum ayarlaman gerekiyor: &7/etkinlik konum " + etkinlik.getIsim()));
+        }
+    }
+
+    private void menu(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player p)) {
+            sender.sendMessage(ColorUtil.renklendir("&cBu komut sadece oyuncular tarafindan kullanilabilir."));
+            return;
+        }
+        if (args.length < 2) {
+            sender.sendMessage(ColorUtil.renklendir("&cKullanim: &7/etkinlik menü <isim>"));
+            return;
+        }
+        EventData etkinlik = plugin.getEventManager().getEtkinlik(args[1]);
+        if (etkinlik == null) {
+            sender.sendMessage(ColorUtil.renklendir("&cBu isimde bir etkinlik yok."));
+            return;
+        }
+        RewardGUI.ac(plugin, p, etkinlik);
+    }
+
+    private void liste(CommandSender sender) {
+        StringBuilder sb = new StringBuilder("&8&m----------------------------\n&d&lVELORIA STUDIO &7» &dEtkinlikler\n");
+        for (EventData e : plugin.getEventManager().tumEtkinlikler()) {
+            sb.append("&7- &f").append(e.getIsim()).append(" &8(").append(e.getTur()).append(")\n");
+        }
+        sb.append("&8&m----------------------------");
+        sender.sendMessage(ColorUtil.renklendir(sb.toString()));
+    }
+}
